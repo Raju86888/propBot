@@ -10,6 +10,8 @@ export interface LeadFormValues {
 
 interface Props {
   intent: LeadIntent;
+  initialName?: string;
+  initialPhone?: string;
   onSubmit: (v: LeadFormValues) => void;
 }
 
@@ -21,9 +23,9 @@ function nowLocal(): string {
   return d.toISOString().slice(0, 16);
 }
 
-export default function LeadForm({ intent, onSubmit }: Props) {
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
+export default function LeadForm({ intent, initialName = '', initialPhone = '', onSubmit }: Props) {
+  const [name, setName] = useState(initialName);
+  const [phone, setPhone] = useState(initialPhone);
   const [time, setTime] = useState('');
   const [offer, setOffer] = useState('');
   const [touched, setTouched] = useState(false);
@@ -32,7 +34,10 @@ export default function LeadForm({ intent, onSubmit }: Props) {
   const errors = {
     name: name.trim().length < 2 ? 'Enter your name (min 2 characters)' : '',
     phone: /^[6-9]\d{9}$/.test(phone) ? '' : 'Enter a valid 10-digit mobile number',
-    time: !time ? 'Pick a preferred visit time' : new Date(time).getTime() < Date.now() - 60_000 ? 'Pick a future time' : '',
+    time:
+      !time
+        ? intent === 'callback' ? '' : 'Pick a preferred visit time'
+        : new Date(time).getTime() < Date.now() - 60_000 ? 'Pick a future time' : '',
     offer: offer && !(Number(offer) > 0) ? 'Enter a valid amount' : '',
   };
   const valid = !Object.values(errors).some(Boolean);
@@ -53,7 +58,7 @@ export default function LeadForm({ intent, onSubmit }: Props) {
 
   return (
     <form onSubmit={submit} noValidate className="bg-white border border-indigo-200 rounded-2xl p-4 space-y-3">
-      <p className="font-medium">{intent === 'negotiate' ? 'Share your offer' : 'Book a site visit'}</p>
+      <p className="font-medium">{intent === 'negotiate' ? 'Share your offer' : intent === 'callback' ? 'Request a call from the seller' : 'Book a site visit'}</p>
       <label className="block">
         <span className="text-sm text-slate-700">Your name</span>
         <input className={input} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
@@ -68,7 +73,7 @@ export default function LeadForm({ intent, onSubmit }: Props) {
         {show('phone') && <span className="text-xs text-red-600">{show('phone')}</span>}
       </label>
       <label className="block">
-        <span className="text-sm text-slate-700">Preferred visit time</span>
+        <span className="text-sm text-slate-700">{intent === 'callback' ? 'Best time to call (optional)' : 'Preferred visit time'}</span>
         <input className={input} type="datetime-local" min={nowLocal()} value={time} onChange={(e) => setTime(e.target.value)} />
         {show('time') && <span className="text-xs text-red-600">{show('time')}</span>}
       </label>

@@ -1,6 +1,6 @@
 import type { Intent } from '../types';
 
-export type LeadIntent = 'negotiate' | 'visit';
+export type LeadIntent = 'negotiate' | 'visit' | 'callback';
 
 const FACT_PATTERNS: [Intent, RegExp][] = [
   ['price', /\b(price|cost|rate|how much|budget|amount|lakh|crore|cr)\b|₹/i],
@@ -20,6 +20,8 @@ const OUT_OF_DATA = /\b(nearby|near|distance|metro|school|hospital|station|airpo
 // Strong lead triggers (spec §4.3 T3/T4).
 const NEGOTIATE_STRONG =
   /\b(negotiat\w*|bargain|discount|best price|final price|lowest|reduce|come down|lower price|can you do|last price)\b/i;
+const CALLBACK_STRONG =
+  /\b(call me|call back|callback|talk to (the )?(seller|owner)|speak (to|with) (the )?(seller|owner)|contact (the )?(seller|owner))\b/i;
 const VISIT_STRONG =
   /\b(visit|see (it|the (flat|house|property))|viewing|come (over|see)|schedule|book|appointment|site visit|tour|when can i)\b/i;
 
@@ -37,6 +39,7 @@ function factIntent(text: string): Intent | null {
 
 export function detectLeadTrigger(text: string): LeadIntent | null {
   if (NEGOTIATE_STRONG.test(text)) return 'negotiate';
+  if (CALLBACK_STRONG.test(text)) return 'callback';
   if (VISIT_STRONG.test(text)) return 'visit';
   const fact = factIntent(text);
   // price words don't suppress weak triggers: "any offer on the price?" is a negotiation

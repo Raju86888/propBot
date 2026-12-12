@@ -38,7 +38,7 @@ export default function PropertyCard({ property: p, onShare, onEdit, onDelete }:
         <button className={primary} onClick={() => onShare(p)}>
           Share / QR
         </button>
-        <Link to={buyerPath(p)} className={`${outline} flex items-center`}>Open buyer view</Link>
+        <Link to={buyerPath(p, { preview: true })} className={`${outline} flex items-center`}>Open buyer view</Link>
         <button className={outline} onClick={() => onEdit(p)}>Edit</button>
         {confirming ? (
           <>

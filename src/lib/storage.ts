@@ -1,9 +1,12 @@
-import type { AnalyticsEvent, ChatMessage, Lead, Property } from '../types';
+import type { AnalyticsEvent, ChatMessage, Lead, Profile, Property } from '../types';
 
 const KEYS = {
   properties: 'propbot:properties',
   leads: 'propbot:leads',
   events: 'propbot:events',
+  seller: 'propbot:seller',
+  buyer: 'propbot:buyer',
+  session: 'propbot:session',
   chat: (propertyId: string) => `propbot:chat:${propertyId}`,
 } as const;
 
@@ -42,6 +45,18 @@ export const getLeads = (): Lead[] => read<Lead>(KEYS.leads);
 export function saveLead(l: Lead): void {
   write(KEYS.leads, [l, ...getLeads()]);
 }
+export function setLeadCalled(id: string, called: boolean): void {
+  write(
+    KEYS.leads,
+    getLeads().map((l) =>
+      l.id === id ? { ...l, calledAt: called ? new Date().toISOString() : undefined } : l,
+    ),
+  );
+}
+export function setLeadNote(id: string, note: string): void {
+  const clean = note.trim().slice(0, 300);
+  write(KEYS.leads, getLeads().map((l) => (l.id === id ? { ...l, note: clean || undefined } : l)));
+}
 export function deleteLead(id: string): void {
   write(KEYS.leads, getLeads().filter((l) => l.id !== id));
 }
@@ -57,3 +72,23 @@ export const getChat = (propertyId: string): ChatMessage[] =>
   read<ChatMessage>(KEYS.chat(propertyId));
 export const saveChat = (propertyId: string, messages: ChatMessage[]): void =>
   write(KEYS.chat(propertyId), messages);
+
+// Profiles + seller session (name + mobile sign-in, no OTP)
+function readProfile(key: string): Profile | null {
+  try {
+    const p = JSON.parse(localStorage.getItem(key) ?? 'null');
+    return p && typeof p.name === 'string' && typeof p.phone === 'string' ? (p as Profile) : null;
+  } catch {
+    return null;
+  }
+}
+export const getSeller = (): Profile | null => readProfile(KEYS.seller);
+export const saveSeller = (p: Profile): void => localStorage.setItem(KEYS.seller, JSON.stringify(p));
+export const getBuyer = (): Profile | null => readProfile(KEYS.buyer);
+export const saveBuyer = (p: Profile): void => localStorage.setItem(KEYS.buyer, JSON.stringify(p));
+export const clearBuyer = (): void => localStorage.removeItem(KEYS.buyer);
+export const isSessionActive = (): boolean => localStorage.getItem(KEYS.session) === '1';
+export function setSessionActive(active: boolean): void {
+  if (active) localStorage.setItem(KEYS.session, '1');
+  else localStorage.removeItem(KEYS.session);
+}

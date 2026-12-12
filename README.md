@@ -15,10 +15,18 @@ Optional: copy `.env.example` to `.env` and set `VITE_LLM_ENDPOINT` to a proxy U
 
 ## Routes
 
-- `/` seller dashboard, property form, QR generator
-- `/p/:propertyId` buyer chat (no login)
+- `/` landing: choose Buyer or Seller
+- `/seller` seller dashboard, property form, QR generator
 - `/leads` leads and repetitive-question stats
+- `/buyer` buyer sign-in, then pick a property on this device
+- `/p/:propertyId` buyer chat (QR and share links open this directly)
+
+## Sign-in (name + mobile)
+
+- **Seller:** the first visit to `/` creates an account (name + mobile); after that, signing in needs the same details. **Sign out** keeps your data.
+- **Buyer:** asked for name + mobile before chatting. Each buyer who opens a property is saved as an **Enquiry** lead in `/leads`, and the lead forms are prefilled. The dashboard's **Open buyer view** link (adds `?preview=1`) shows a "Seller preview" that skips buyer sign-in and records no enquiry; every other way in runs the full buyer flow.
+- There is **no OTP**: numbers are not verified, so this is a convenience gate and not security. Anyone with access to the device's browser can bypass it.
 
 ## Known MVP limitation
 
-Storage is `localStorage` only (no backend). The share link and QR embed the property as `?d=<base64url JSON>`, so a buyer on another device can open it. But the buyer's chat, analytics and leads are saved in the **buyer's** browser, not the seller's. Leads reach the seller on another device only through the "Send details on WhatsApp" button, which needs the seller's optional phone number on the property.
+Storage is `localStorage` only (no backend). The share link and QR embed the property as `?d=<base64url JSON>`, so a buyer on another device can open it. But the buyer's chat, analytics and leads are saved in the **buyer's** browser, not the seller's. Leads and buyer enquiries reach the seller on another device only through the "Send details on WhatsApp" button, which needs the seller's optional phone number on the property.

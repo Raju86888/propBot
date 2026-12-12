@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Property } from '../types';
-import { deleteProperty, getProperties, saveProperty } from '../lib/storage';
+import { deleteProperty, getProperties, getSeller, saveProperty } from '../lib/storage';
 import PropertyCard from '../components/PropertyCard';
 import PropertyForm from '../components/PropertyForm';
 import QRPanel from '../components/QRPanel';
@@ -56,6 +56,7 @@ export default function Dashboard() {
       {editing && (
         <PropertyForm
           initial={editing === 'new' ? undefined : editing}
+          defaultPhone={getSeller()?.phone}
           onSave={handleSave}
           onCancel={() => setEditing(null)}
         />
