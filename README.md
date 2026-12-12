@@ -13,6 +13,10 @@ npm run preview    # serve the production build
 
 Optional: copy `.env.example` to `.env` and set `VITE_LLM_ENDPOINT` to a proxy URL. The proxy receives `POST { system, messages, property }` and must return `{ "reply": "..." }`. Never put an API key in client code. Without it, the app runs in fallback mode: fact questions are answered from templates, everything else gets the standard refusal plus a "Book a visit" button.
 
+## Deploying (Netlify)
+
+Build command `npm run build`, publish directory `dist`. `public/_redirects` is copied into `dist` and rewrites every path to `index.html`; without it, opening a QR/share link (`/p/:id`) directly returns Netlify's 404 page. Other static hosts need an equivalent "single-page app fallback" rule.
+
 ## Routes
 
 - `/` landing: choose Buyer or Seller

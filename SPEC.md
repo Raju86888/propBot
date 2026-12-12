@@ -329,6 +329,7 @@ propbot/
 ├─ postcss.config.js
 ├─ .env.example                   # VITE_LLM_ENDPOINT=
 ├─ public/
+│  ├─ _redirects                  # Netlify SPA fallback: /* /index.html 200 (deep links like /p/:id)
 │  ├─ icon-192.png
 │  ├─ icon-512.png
 │  └─ favicon.svg
