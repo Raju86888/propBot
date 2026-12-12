@@ -13,7 +13,11 @@ interface Props {
 
 const LABEL = { negotiate: 'Negotiate', callback: 'Callback', visit: 'Visit', enquiry: 'Enquiry' } as const;
 
-const btn = 'min-h-[44px] px-3 rounded-lg text-sm font-medium border border-slate-200 bg-white text-slate-800 flex items-center transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500';
+const base = 'min-h-[44px] px-3 rounded-lg text-sm font-medium border flex items-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500';
+const outline = `${base} border-slate-200 bg-white text-slate-800 hover:bg-slate-100`;
+const primary = `${base} border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700`;
+const success = `${base} border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700`;
+const dangerOutline = `${base} border-slate-200 bg-white text-red-600 hover:bg-red-50`;
 
 export default function LeadTable({ leads, properties, onDelete, onToggleCalled, onSaveNote, emptyText }: Props) {
   if (leads.length === 0) {
@@ -35,7 +39,10 @@ export default function LeadTable({ leads, properties, onDelete, onToggleCalled,
           >
             <div className="flex justify-between gap-2">
               <div className="min-w-0">
-                <p className="font-semibold">{l.buyerName}</p>
+                <p className="font-semibold">
+                  {l.buyerName}
+                  {l.isSample && <span className="ml-2 align-middle text-[10px] font-medium uppercase tracking-wide bg-slate-200 text-slate-600 rounded px-1.5 py-0.5">Sample</span>}
+                </p>
                 <a href={`tel:${l.buyerPhone}`} className="text-indigo-600 text-sm">{l.buyerPhone}</a>
               </div>
               <span className={`self-start text-xs font-medium px-2 py-1 rounded-full ${
@@ -61,18 +68,18 @@ export default function LeadTable({ leads, properties, onDelete, onToggleCalled,
             {l.calledAt && <p className="text-xs text-emerald-700 font-medium">Called {formatDateTime(l.calledAt)}</p>}
             <LeadNote key={`${l.id}:${l.note ?? ''}`} note={l.note} onSave={(n) => onSaveNote(l.id, n)} />
             <div className="flex gap-2 mt-3">
-              <a href={`tel:${l.buyerPhone}`} className={btn}>Call</a>
-              <a href={wa} target="_blank" rel="noreferrer" className={btn}>WhatsApp</a>
+              <a href={`tel:${l.buyerPhone}`} className={outline}>Call</a>
+              <a href={wa} target="_blank" rel="noreferrer" className={outline}>WhatsApp</a>
               <button
                 onClick={() => onToggleCalled(l.id, !l.calledAt)}
                 aria-pressed={!!l.calledAt}
                 className={l.calledAt
-                  ? `${btn} border-emerald-600 bg-emerald-600 text-white hover:!bg-emerald-700`
-                  : `${btn} border-indigo-600 !bg-indigo-600 !text-white hover:!bg-indigo-700`}
+                  ? success
+                  : primary}
               >
                 {l.calledAt ? '✓ Called' : 'Mark as called'}
               </button>
-              <button onClick={() => onDelete(l.id)} className={`${btn} !text-red-600 hover:!bg-red-50 ml-auto`}>Delete</button>
+              <button onClick={() => onDelete(l.id)} className={`${dangerOutline} ml-auto`}>Delete</button>
             </div>
           </li>
         );

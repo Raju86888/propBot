@@ -92,3 +92,12 @@ export function setSessionActive(active: boolean): void {
   if (active) localStorage.setItem(KEYS.session, '1');
   else localStorage.removeItem(KEYS.session);
 }
+
+// Demo data: everything flagged isSample can be removed without touching real data
+export function removeSamples(): void {
+  write(KEYS.properties, getProperties().filter((p) => !p.isSample));
+  write(KEYS.leads, getLeads().filter((l) => !l.isSample));
+  write(KEYS.events, getEvents().filter((e) => !e.isSample));
+}
+export const hasSamples = (): boolean =>
+  getProperties().some((p) => p.isSample) || getLeads().some((l) => l.isSample);

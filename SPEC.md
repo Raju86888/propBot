@@ -63,6 +63,7 @@ export interface Property {
   notes: string;              // free text, seller-provided extras; '' if none
   sellerPhone?: string;       // optional; shown ONLY if seller filled it
   createdAt: string;          // ISO 8601
+  isSample?: boolean;         // demo property added by "Load sample data"
 }
 
 export interface ChatMessage {
@@ -84,6 +85,7 @@ export interface Lead {
   createdAt: string;
   calledAt?: string;          // ISO; set when the seller taps "Mark as called" (undo clears it)
   note?: string;              // seller's private note about this buyer, ≤300 chars; never shown to buyers
+  isSample?: boolean;         // true for demo data added by "Load sample data"
 }
 
 /** Used for both seller and buyer sign-in. */
@@ -98,6 +100,7 @@ export interface AnalyticsEvent {
   intent: Intent;             // question category
   source: 'chip' | 'typed';
   timestamp: string;
+  isSample?: boolean;
 }
 ```
 
@@ -212,6 +215,7 @@ Shared `ProfileForm`: **name** (≥2 chars) and **mobile** (`/^[6-9]\d{9}$/`), i
 2. **Stats section** (`QuestionStats`): horizontal bar list of counts per intent from `AnalyticsEvent` (price, area, bhk, floor, facing, parking, water, location, amenities), sorted desc, plus headline "**N questions answered automatically**" (sum of fact-intent events) and "Estimated calls saved: N" (= same number; label it *estimate*).
 3. **Leads list**, newest first. Per lead: buyer name, tap-to-call `tel:` link, property title, intent badge (Negotiate / Visit / Callback; callback shows "Call at: <time>" or "Any time"), offer (₹ formatted, if any), preferred visit time (formatted `DD MMM, hh:mm A`), created time. Actions: **Call**, **WhatsApp** (`wa.me`), **Mark as called** (toggle; shows "✓ Called" + timestamp, card dimmed; tap again to undo), **Delete**. Each card also has a private **note** (see below). Status tabs above the list: **All (n) · To call (n) · Called (n)**; the "To call" empty state reads "All caught up. Everyone has been called."
    **Notes:** each card shows **+ Add note**; tapping it opens a textarea (≤300 chars, counter) with **Save** / **Cancel**. Saved notes display on the card ("Note: …") with an **Edit** link; saving an empty note removes it. Notes are seller-only and never appear in the buyer UI. An Enquiry that has a note or has been called is never hidden by the dedupe rule, so a note cannot disappear.
+   **Sample data:** a **Load sample data** button (shown when there are no leads) adds one demo property and 7 demo leads covering Negotiate, Visit, Callback and Enquiry, with notes, offers, and some marked called, plus demo question counts. Everything added is flagged `isSample` and cards show a small "Sample" tag. **Remove sample data** (shown whenever samples exist) deletes only flagged items; real data is never touched. Sample phone numbers are obviously fake (`90000 0000x`).
 4. Empty states for both sections.
 5. **Export CSV** button (client-side Blob download). Columns: name, phone, property, intent, offer, visit time, created, called, note.
 
@@ -311,7 +315,7 @@ Notes are shown only when the buyer asks a general question and the LLM is avail
 - [ ] A private note can be added, edited and removed on each lead, persists on reload, is capped at 300 chars and is included in the CSV.
 - [ ] **Mark as called** toggles per lead, persists on reload, updates the All / To call / Called counts, and can be undone.
 - [ ] Call / WhatsApp links are correct; delete removes the lead; CSV export downloads valid data.
-- [ ] Empty states render.
+- [ ] Empty states render. **Load sample data** adds ≥5 leads (with a Sample tag) and demo stats; **Remove sample data** removes only those.
 
 ---
 
@@ -339,6 +343,7 @@ propbot/
    ├─ index.css                   # tailwind directives + print CSS for QR
    ├─ types.ts                    # §2 interfaces & unions
    ├─ lib/
+   │  ├─ sampleData.ts            # demo property/leads/events + load/remove helpers
    │  ├─ auth.ts                  # seller/buyer profiles, session, recordEnquiry
    │  ├─ storage.ts               # typed localStorage get/set + CRUD helpers
    │  ├─ share.ts                 # encode/decode ?d= payload, build share URL

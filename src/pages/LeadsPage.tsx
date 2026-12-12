@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { deleteLead, getEvents, getLeads, getProperties, setLeadCalled, setLeadNote } from '../lib/storage';
+import {
+  deleteLead, getEvents, getLeads, getProperties, hasSamples, removeSamples, setLeadCalled, setLeadNote,
+} from '../lib/storage';
+import { loadSampleData } from '../lib/sampleData';
 import { downloadCsv, leadsToCsv } from '../lib/csv';
 import PropertyFilter from '../components/PropertyFilter';
 import QuestionStats from '../components/QuestionStats';
@@ -49,6 +52,12 @@ export default function LeadsPage() {
     setAllLeads(getLeads());
   }
 
+  function reloadAll() {
+    setProperties(getProperties());
+    setEvents(getEvents());
+    setAllLeads(getLeads());
+  }
+
   function saveNote(id: string, note: string) {
     setLeadNote(id, note);
     setAllLeads(getLeads());
@@ -63,6 +72,21 @@ export default function LeadsPage() {
     <main className="max-w-3xl mx-auto p-4 space-y-4">
       <h1 className="text-xl font-bold">Leads</h1>
       <PropertyFilter properties={properties} value={filter} onChange={setFilter} />
+      {hasSamples() ? (
+        <button
+          onClick={() => { removeSamples(); setFilter(''); reloadAll(); }}
+          className="min-h-[44px] px-4 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-100"
+        >
+          Remove sample data
+        </button>
+      ) : allLeads.length === 0 ? (
+        <button
+          onClick={() => { loadSampleData(); reloadAll(); }}
+          className="min-h-[44px] px-4 rounded-lg border border-indigo-200 bg-indigo-50 text-sm font-medium text-indigo-700 hover:bg-indigo-100"
+        >
+          Load sample data
+        </button>
+      ) : null}
       <QuestionStats events={byProp(events)} />
       <div className="flex items-center justify-between">
         <h2 className="font-semibold">Qualified leads</h2>
