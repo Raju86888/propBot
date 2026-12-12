@@ -26,6 +26,7 @@ export interface Property {
   notes: string;
   sellerPhone?: string;
   createdAt: string;
+  isSample?: boolean;
 }
 
 export interface ChatMessage {
@@ -47,6 +48,7 @@ export interface Lead {
   createdAt: string;
   calledAt?: string;          // set when the seller marks the lead as called
   note?: string;              // seller's private note, max 300 chars
+  isSample?: boolean;         // demo data from "Load sample data"
 }
 
 /** Used for both seller and buyer sign-in. */
@@ -61,4 +63,5 @@ export interface AnalyticsEvent {
   intent: Intent;
   source: 'chip' | 'typed';
   timestamp: string;
+  isSample?: boolean;
 }
