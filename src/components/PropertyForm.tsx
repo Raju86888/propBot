@@ -71,6 +71,21 @@ function validate(f: FormState): Errors {
 
 const input = 'w-full min-h-[44px] rounded-lg border border-slate-300 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500';
 
+/** Native select with a custom, evenly padded chevron (the browser default sits hard against the edge). */
+function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <div className="relative">
+      <select {...props} className={`${input} appearance-none bg-white pr-10`} />
+      <svg
+        className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500"
+        viewBox="0 0 20 20" fill="currentColor" aria-hidden
+      >
+        <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
+      </svg>
+    </div>
+  );
+}
+
 function Field({ label, error, onBlur, children }: { label: string; error?: string; onBlur?: () => void; children: React.ReactNode }) {
   return (
     <label className="block" onBlur={onBlur}>
@@ -153,10 +168,10 @@ export default function PropertyForm({ initial, defaultPhone, onSave, onCancel }
               <input className={input} type="number" inputMode="numeric" min={1} value={f.carpetAreaSqFt} onChange={(e) => set('carpetAreaSqFt', e.target.value)} />
             </Field>
             <Field label="BHK" error={err('bhk')} onBlur={() => touch('bhk')}>
-              <select className={input} value={f.bhk} onChange={(e) => set('bhk', e.target.value)}>
+              <Select value={f.bhk} onChange={(e) => set('bhk', e.target.value)}>
                 <option value="">Select</option>
                 {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} BHK</option>)}
-              </select>
+              </Select>
             </Field>
           </div>
 
@@ -165,25 +180,25 @@ export default function PropertyForm({ initial, defaultPhone, onSave, onCancel }
               <input className={input} placeholder="3 of 8" value={f.floor} onChange={(e) => set('floor', e.target.value)} />
             </Field>
             <Field label="Facing" error={err('facing')} onBlur={() => touch('facing')}>
-              <select className={input} value={f.facing} onChange={(e) => set('facing', e.target.value as Facing | '')}>
+              <Select value={f.facing} onChange={(e) => set('facing', e.target.value as Facing | '')}>
                 <option value="">Select</option>
                 {(Object.keys(FACING_LABELS) as Facing[]).map((k) => <option key={k} value={k}>{FACING_LABELS[k]}</option>)}
-              </select>
+              </Select>
             </Field>
           </div>
 
           <Field label="Parking" error={err('parking')} onBlur={() => touch('parking')}>
-            <select className={input} value={f.parking} onChange={(e) => set('parking', e.target.value as Parking | '')}>
+            <Select value={f.parking} onChange={(e) => set('parking', e.target.value as Parking | '')}>
               <option value="">Select</option>
               {(Object.keys(PARKING_LABELS) as Parking[]).map((k) => <option key={k} value={k}>{PARKING_LABELS[k]}</option>)}
-            </select>
+            </Select>
           </Field>
 
           <Field label="Water supply" error={err('waterSupply')} onBlur={() => touch('waterSupply')}>
-            <select className={input} value={f.waterSupply} onChange={(e) => set('waterSupply', e.target.value as WaterSupply | '')}>
+            <Select value={f.waterSupply} onChange={(e) => set('waterSupply', e.target.value as WaterSupply | '')}>
               <option value="">Select</option>
               {(Object.keys(WATER_LABELS) as WaterSupply[]).map((k) => <option key={k} value={k}>{WATER_LABELS[k]}</option>)}
-            </select>
+            </Select>
           </Field>
 
           <div className="grid grid-cols-2 gap-3">
