@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { nanoid } from 'nanoid';
-import type { ChatMessage, Intent, Lead, Property } from '../types';
+import type { ChatMessage, Intent, Lead, Profile, Property } from '../types';
 import { getChat, getProperty, saveChat, saveLead } from '../lib/storage';
 import { askAssistant, isLLMAvailable } from '../lib/ai';
 import { formatDateTime, formatINRFull } from '../lib/format';
@@ -10,6 +10,9 @@ import { GREETING_REPLY, REFUSAL, answerFor, notesAnswer, welcomeMessage, type C
 import { GREETING, classifyIntent, type LeadIntent } from '../lib/intent';
 import { logEvent } from '../lib/analytics';
 import PropertyHeader from '../components/PropertyHeader';
+import CallbackBar from '../components/CallbackBar';
+import BuyerLogin from '../components/BuyerLogin';
+import { getBuyer, isSellerPreview, recordEnquiry, saveBuyer } from '../lib/auth';
 import ChatBubble from '../components/ChatBubble';
 import FaqChips from '../components/FaqChips';
 import ChatInput from '../components/ChatInput';
@@ -33,6 +36,13 @@ export default function BuyerChat() {
     () => getProperty(propertyId) ?? (d ? decodeProperty(d) : null),
     [propertyId, d],
   );
+  const preview = params.get('preview') === '1' && isSellerPreview(propertyId);
+  const [buyer, setBuyer] = useState<Profile | null>(getBuyer);
+
+  // Every signed-in buyer who opens a property becomes an enquiry lead (once per property + mobile).
+  useEffect(() => {
+    if (property && buyer && !preview) recordEnquiry(property.id, buyer);
+  }, [property, buyer, preview]);
 
   if (!property) {
     return (
@@ -44,10 +54,21 @@ export default function BuyerChat() {
       </main>
     );
   }
-  return <Chat property={property} />;
+  if (!buyer && !preview) {
+    return (
+      <BuyerLogin
+        property={property}
+        onDone={(p) => {
+          saveBuyer(p);
+          setBuyer(p);
+        }}
+      />
+    );
+  }
+  return <Chat property={property} buyer={preview ? null : buyer} preview={preview} />;
 }
 
-function Chat({ property }: { property: Property }) {
+function Chat({ property, buyer, preview }: { property: Property; buyer: Profile | null; preview: boolean }) {
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     const saved = getChat(property.id);
     return saved.length ? saved : [msg('assistant', welcomeMessage(property), 'general')];
@@ -83,7 +104,9 @@ function Chat({ property }: { property: Property }) {
         'assistant',
         intent === 'negotiate'
           ? "Happy to pass your offer to the seller. I'll need a few details first."
-          : "Happy to arrange a site visit. I'll need a few details first.",
+          : intent === 'callback'
+            ? "Sure! Share your number and the seller will call you back. You don't need to wait here."
+            : "Happy to arrange a site visit. I'll need a few details first.",
         intent,
       ),
     );
@@ -102,7 +125,11 @@ function Chat({ property }: { property: Property }) {
     push(
       msg(
         'assistant',
-        `Thanks ${lead.buyerName}! The seller will contact you on ${lead.buyerPhone} about ${formatDateTime(lead.preferredVisitTime)}.`,
+        lead.intent === 'callback'
+          ? `Thanks ${lead.buyerName}! The seller will call you on ${lead.buyerPhone}${
+              lead.preferredVisitTime ? ` around ${formatDateTime(lead.preferredVisitTime)}` : ' as soon as they are free'
+            }.`
+          : `Thanks ${lead.buyerName}! The seller will contact you on ${lead.buyerPhone} about ${formatDateTime(lead.preferredVisitTime)}.`,
         intent,
       ),
     );
@@ -112,9 +139,13 @@ function Chat({ property }: { property: Property }) {
   function whatsappUrl(lead: Lead): string {
     const text = [
       `Hi, I'm ${lead.buyerName} (${lead.buyerPhone}) interested in "${property.title}".`,
-      lead.intent === 'negotiate' ? 'I would like to negotiate.' : 'I would like to visit.',
+      lead.intent === 'negotiate'
+        ? 'I would like to negotiate.'
+        : lead.intent === 'callback'
+          ? 'Please call me back.'
+          : 'I would like to visit.',
       lead.budgetOffer ? `My offer: ${formatINRFull(lead.budgetOffer)}.` : '',
-      `Preferred time: ${formatDateTime(lead.preferredVisitTime)}.`,
+      lead.preferredVisitTime ? `Preferred time: ${formatDateTime(lead.preferredVisitTime)}.` : '',
     ].filter(Boolean).join(' ');
     return `https://wa.me/91${property.sellerPhone}?text=${encodeURIComponent(text)}`;
   }
@@ -132,7 +163,7 @@ function Chat({ property }: { property: Property }) {
     const userMsg = msg('user', text, intent);
     logEvent(property.id, intent, 'typed');
 
-    if (intent === 'negotiate' || intent === 'visit') return startLeadCapture(intent, userMsg);
+    if (intent === 'negotiate' || intent === 'visit' || intent === 'callback') return startLeadCapture(intent, userMsg);
 
     const fact = answerFor(intent, property);
     if (fact) return push(userMsg, msg('assistant', fact, intent));
@@ -155,7 +186,13 @@ function Chat({ property }: { property: Property }) {
 
   return (
     <div className="h-full flex flex-col bg-slate-50">
+      {preview && (
+        <p className="bg-amber-100 text-amber-900 text-xs text-center py-1">
+          Seller preview. Buyer sign-in is skipped and nothing is recorded as an enquiry.
+        </p>
+      )}
       <PropertyHeader property={property} />
+      <CallbackBar onRequest={() => startLeadCapture('callback')} />
       <main className="flex-1 overflow-y-auto p-3 space-y-3">
         {messages.map((m, i) => (
           <ChatBubble
@@ -170,7 +207,7 @@ function Chat({ property }: { property: Property }) {
           </div>
         )}
         {card?.mode === 'form' && (
-          <LeadForm key={card.intent} intent={card.intent} onSubmit={(v) => submitLead((card as { intent: LeadIntent }).intent, v)} />
+          <LeadForm key={card.intent} intent={card.intent} initialName={buyer?.name} initialPhone={buyer?.phone} onSubmit={(v) => submitLead((card as { intent: LeadIntent }).intent, v)} />
         )}
         {card?.mode === 'done' && property.sellerPhone && (
           <a

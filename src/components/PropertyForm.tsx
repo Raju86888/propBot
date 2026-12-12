@@ -5,6 +5,7 @@ import { FACING_LABELS, PARKING_LABELS, WATER_LABELS, formatINR } from '../lib/f
 
 interface Props {
   initial?: Property;
+  defaultPhone?: string;
   onSave: (p: Property) => void;
   onCancel: () => void;
 }
@@ -29,7 +30,7 @@ interface FormState {
 
 type Errors = Partial<Record<keyof FormState, string>>;
 
-function toState(p?: Property): FormState {
+function toState(p?: Property, defaultPhone = ''): FormState {
   return {
     title: p?.title ?? '',
     priceInINR: p ? String(p.priceInINR) : '',
@@ -45,7 +46,7 @@ function toState(p?: Property): FormState {
     mapsUrl: p?.mapsUrl ?? '',
     amenities: p?.amenities.join(', ') ?? '',
     notes: p?.notes ?? '',
-    sellerPhone: p?.sellerPhone ?? '',
+    sellerPhone: p?.sellerPhone ?? defaultPhone,
   };
 }
 
@@ -80,8 +81,8 @@ function Field({ label, error, onBlur, children }: { label: string; error?: stri
   );
 }
 
-export default function PropertyForm({ initial, onSave, onCancel }: Props) {
-  const [f, setF] = useState<FormState>(() => toState(initial));
+export default function PropertyForm({ initial, defaultPhone, onSave, onCancel }: Props) {
+  const [f, setF] = useState<FormState>(() => toState(initial, defaultPhone));
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCancel();
     window.addEventListener('keydown', onKey);

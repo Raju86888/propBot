@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { deleteLead, getEvents, getLeads, getProperties } from '../lib/storage';
+import { deleteLead, getEvents, getLeads, getProperties, setLeadCalled, setLeadNote } from '../lib/storage';
 import { downloadCsv, leadsToCsv } from '../lib/csv';
 import PropertyFilter from '../components/PropertyFilter';
 import QuestionStats from '../components/QuestionStats';
@@ -25,9 +25,34 @@ export default function LeadsPage() {
     };
   }, []);
   const [filter, setFilter] = useState('');
+  const [status, setStatus] = useState<'all' | 'todo' | 'called'>('all');
 
+  // An enquiry is redundant once the same buyer has a real lead for that property.
+  const visibleLeads = allLeads.filter(
+    (l) =>
+      l.intent !== 'enquiry' ||
+      l.note ||
+      l.calledAt ||
+      !allLeads.some((o) => o.intent !== 'enquiry' && o.propertyId === l.propertyId && o.buyerPhone === l.buyerPhone),
+  );
   const byProp = <T extends { propertyId: string }>(xs: T[]) => (filter ? xs.filter((x) => x.propertyId === filter) : xs);
-  const leads = [...byProp(allLeads)].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const propLeads = [...byProp(visibleLeads)].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const counts = {
+    all: propLeads.length,
+    todo: propLeads.filter((l) => !l.calledAt).length,
+    called: propLeads.filter((l) => l.calledAt).length,
+  };
+  const leads = propLeads.filter((l) => (status === 'all' ? true : status === 'todo' ? !l.calledAt : !!l.calledAt));
+
+  function toggleCalled(id: string, called: boolean) {
+    setLeadCalled(id, called);
+    setAllLeads(getLeads());
+  }
+
+  function saveNote(id: string, note: string) {
+    setLeadNote(id, note);
+    setAllLeads(getLeads());
+  }
 
   function remove(id: string) {
     deleteLead(id);
@@ -40,7 +65,7 @@ export default function LeadsPage() {
       <PropertyFilter properties={properties} value={filter} onChange={setFilter} />
       <QuestionStats events={byProp(events)} />
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold">Qualified leads ({leads.length})</h2>
+        <h2 className="font-semibold">Qualified leads</h2>
         <button
           disabled={leads.length === 0}
           onClick={() => downloadCsv('propbot-leads.csv', leadsToCsv(leads, properties))}
@@ -49,7 +74,29 @@ export default function LeadsPage() {
           Export CSV
         </button>
       </div>
-      <LeadTable leads={leads} properties={properties} onDelete={remove} />
+      <div className="flex gap-2" role="tablist" aria-label="Filter by call status">
+        {([['all', 'All'], ['todo', 'To call'], ['called', 'Called']] as const).map(([k, label]) => (
+          <button
+            key={k}
+            role="tab"
+            aria-selected={status === k}
+            onClick={() => setStatus(k)}
+            className={`min-h-[44px] px-4 rounded-full text-sm font-medium border transition-colors ${
+              status === k ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+            }`}
+          >
+            {label} ({counts[k]})
+          </button>
+        ))}
+      </div>
+      <LeadTable
+        leads={leads}
+        properties={properties}
+        onDelete={remove}
+        onToggleCalled={toggleCalled}
+        onSaveNote={saveNote}
+        emptyText={status === 'todo' && counts.all > 0 ? 'All caught up. Everyone has been called.' : undefined}
+      />
     </main>
   );
 }

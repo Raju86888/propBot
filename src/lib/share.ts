@@ -40,9 +40,9 @@ export interface ShareLink {
   trimmed: boolean;
 }
 
-/** Path + query for in-app navigation (no origin). */
-export function buyerPath(p: Property): string {
-  return `/p/${p.id}?d=${encodeProperty(p)}`;
+/** Path + query for in-app navigation (no origin). `preview` marks the seller's own test view. */
+export function buyerPath(p: Property, opts: { preview?: boolean } = {}): string {
+  return `/p/${p.id}?d=${encodeProperty(p)}${opts.preview ? '&preview=1' : ''}`;
 }
 
 export function buildShareLink(p: Property): ShareLink {

@@ -6,7 +6,7 @@ export type Role = 'user' | 'assistant';
 export type Intent =
   | 'price' | 'area' | 'bhk' | 'floor' | 'facing' | 'parking'
   | 'water' | 'location' | 'amenities'
-  | 'negotiate' | 'visit' | 'general' | 'unknown';
+  | 'negotiate' | 'visit' | 'callback' | 'general' | 'unknown';
 
 export interface Property {
   id: string;
@@ -43,8 +43,16 @@ export interface Lead {
   buyerPhone: string;
   budgetOffer?: number;
   preferredVisitTime: string;
-  intent: 'negotiate' | 'visit';
+  intent: 'negotiate' | 'visit' | 'callback' | 'enquiry';
   createdAt: string;
+  calledAt?: string;          // set when the seller marks the lead as called
+  note?: string;              // seller's private note, max 300 chars
+}
+
+/** Used for both seller and buyer sign-in. */
+export interface Profile {
+  name: string;
+  phone: string;
 }
 
 export interface AnalyticsEvent {
