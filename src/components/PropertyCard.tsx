@@ -11,7 +11,11 @@ interface Props {
   onDelete: (id: string) => void;
 }
 
-const btn = 'min-h-[44px] px-3 rounded-lg text-sm font-medium border border-slate-200 hover:bg-slate-50';
+const base = 'min-h-[44px] px-3 rounded-lg text-sm font-medium border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500';
+const outline = `${base} border-slate-200 bg-white text-slate-800 hover:bg-slate-100`;
+const primary = `${base} border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700`;
+const danger = `${base} border-red-600 bg-red-600 text-white hover:bg-red-700`;
+const dangerOutline = `${base} border-slate-200 bg-white text-red-600 hover:bg-red-50`;
 
 export default function PropertyCard({ property: p, onShare, onEdit, onDelete }: Props) {
   const [confirming, setConfirming] = useState(false);
@@ -31,23 +35,23 @@ export default function PropertyCard({ property: p, onShare, onEdit, onDelete }:
         </div>
       </div>
       <div className="flex flex-wrap gap-2 mt-3">
-        <button className={`${btn} bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700`} onClick={() => onShare(p)}>
+        <button className={primary} onClick={() => onShare(p)}>
           Share / QR
         </button>
-        <Link to={buyerPath(p)} className={`${btn} flex items-center`}>Open buyer view</Link>
-        <button className={btn} onClick={() => onEdit(p)}>Edit</button>
+        <Link to={buyerPath(p)} className={`${outline} flex items-center`}>Open buyer view</Link>
+        <button className={outline} onClick={() => onEdit(p)}>Edit</button>
         {confirming ? (
           <>
             <button
-              className={`${btn} bg-red-600 text-white border-red-600 hover:bg-red-700`}
+              className={danger}
               onClick={() => onDelete(p.id)}
             >
               Confirm delete
             </button>
-            <button className={btn} onClick={() => setConfirming(false)}>Cancel</button>
+            <button className={outline} onClick={() => setConfirming(false)}>Cancel</button>
           </>
         ) : (
-          <button className={`${btn} text-red-600`} onClick={() => setConfirming(true)}>Delete</button>
+          <button className={dangerOutline} onClick={() => setConfirming(true)}>Delete</button>
         )}
       </div>
     </li>

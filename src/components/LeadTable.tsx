@@ -7,7 +7,7 @@ interface Props {
   onDelete: (id: string) => void;
 }
 
-const btn = 'min-h-[44px] px-3 rounded-lg text-sm font-medium border border-slate-200 flex items-center';
+const btn = 'min-h-[44px] px-3 rounded-lg text-sm font-medium border border-slate-200 bg-white text-slate-800 flex items-center transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500';
 
 export default function LeadTable({ leads, properties, onDelete }: Props) {
   if (leads.length === 0) {
@@ -44,7 +44,7 @@ export default function LeadTable({ leads, properties, onDelete }: Props) {
             <div className="flex gap-2 mt-3">
               <a href={`tel:${l.buyerPhone}`} className={btn}>Call</a>
               <a href={wa} target="_blank" rel="noreferrer" className={btn}>WhatsApp</a>
-              <button onClick={() => onDelete(l.id)} className={`${btn} text-red-600 ml-auto`}>Delete</button>
+              <button onClick={() => onDelete(l.id)} className={`${btn} !text-red-600 hover:!bg-red-50 ml-auto`}>Delete</button>
             </div>
           </li>
         );

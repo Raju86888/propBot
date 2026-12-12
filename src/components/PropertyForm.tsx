@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { nanoid } from 'nanoid';
 import type { Facing, Parking, Property, WaterSupply } from '../types';
 import { FACING_LABELS, PARKING_LABELS, WATER_LABELS, formatINR } from '../lib/format';
@@ -82,6 +82,11 @@ function Field({ label, error, onBlur, children }: { label: string; error?: stri
 
 export default function PropertyForm({ initial, onSave, onCancel }: Props) {
   const [f, setF] = useState<FormState>(() => toState(initial));
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCancel();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onCancel]);
   const errors = validate(f);
   const valid = Object.keys(errors).length === 0;
   const [touched, setTouched] = useState(false);

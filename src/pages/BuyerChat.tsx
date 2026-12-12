@@ -157,8 +157,12 @@ function Chat({ property }: { property: Property }) {
     <div className="h-full flex flex-col bg-slate-50">
       <PropertyHeader property={property} />
       <main className="flex-1 overflow-y-auto p-3 space-y-3">
-        {messages.map((m) => (
-          <ChatBubble key={m.id} message={m} onBookVisit={() => startLeadCapture('visit')} />
+        {messages.map((m, i) => (
+          <ChatBubble
+            key={m.id}
+            message={m}
+            onBookVisit={i === messages.length - 1 && !card ? () => startLeadCapture('visit') : undefined}
+          />
         ))}
         {typing && (
           <div className="flex justify-start">

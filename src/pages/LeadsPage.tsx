@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { deleteLead, getEvents, getLeads, getProperties } from '../lib/storage';
 import { downloadCsv, leadsToCsv } from '../lib/csv';
 import PropertyFilter from '../components/PropertyFilter';
@@ -6,9 +6,24 @@ import QuestionStats from '../components/QuestionStats';
 import LeadTable from '../components/LeadTable';
 
 export default function LeadsPage() {
-  const [properties] = useState(getProperties);
-  const [events] = useState(getEvents);
+  const [properties, setProperties] = useState(getProperties);
+  const [events, setEvents] = useState(getEvents);
   const [allLeads, setAllLeads] = useState(getLeads);
+
+  // Re-read when another tab writes, or when this tab regains focus.
+  useEffect(() => {
+    const reload = () => {
+      setProperties(getProperties());
+      setEvents(getEvents());
+      setAllLeads(getLeads());
+    };
+    window.addEventListener('storage', reload);
+    window.addEventListener('focus', reload);
+    return () => {
+      window.removeEventListener('storage', reload);
+      window.removeEventListener('focus', reload);
+    };
+  }, []);
   const [filter, setFilter] = useState('');
 
   const byProp = <T extends { propertyId: string }>(xs: T[]) => (filter ? xs.filter((x) => x.propertyId === filter) : xs);
